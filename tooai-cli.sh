@@ -1192,33 +1192,58 @@ stream_tokens() {
       echo "$parent_message_id" > "$PARENT_MSG_ID_FILE"
     fi
 
-    {
-      payload="${line#data:}"
-      payload="$(printf '%s' "$payload" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+  printf '%s\n' "$line" | awk '
+  /^data:/ {
+    payload = substr($0, 6)
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", payload)
 
-      if [[ -z "$payload" || "$payload" == "[DONE]" || "$payload" == "v1" ]]; then
-        :
-      else
-        printf '%s' "$payload" | jq -c '
-          if (type != "object" and type != "array") then
-            empty
-          elif (tostring | test("\"parts\"[[:space:]]*:")) then
-            empty
-          else
-            .. | objects
-            | select(.o? == "append")
-            | .v?
-            | select(type == "string")
-          end
-        ' 2>/dev/null \
-        | awk '!seen[$0]++' \
-        | jq -jR 'fromjson?'
-      fi
-    } | {
+    # Skip empty, [DONE], or metadata lines
+    if (payload == "" || payload == "[DONE]" || payload == "v1") next
+    if (payload !~ /^\{.*\}$/) next
+
+    # Skip prompt chunks
+    if (payload ~ /"parts"[[:space:]]*:[[:space:]]*\[/) next
+
+    # Case 1: simple {"o":"append","v":"..."}
+    if (match(payload, /"o"[[:space:]]*:[[:space:]]*"append"[[:space:]]*,[[:space:]]*"v"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"/, m)) {
+      printf "%s", m[1]
+      fflush()
+      next
+    }
+
+    # Case 2: patch list [{"o":"append","v":"..."}...]
+    while (match(payload, /"o"[[:space:]]*:[[:space:]]*"append"[[:space:]]*,[[:space:]]*"v"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"/, m)) {
+      printf "%s", m[1]
+      fflush()
+      payload = substr(payload, RSTART + RLENGTH)
+    }
+
+    # Case 3: message object with parts array
+    if (match(payload, /"parts"[[:space:]]*:[[:space:]]*\[([^\]]*)\]/, parts)) {
+      p = parts[1]
+      gsub(/["\\,]/, "", p)
+      printf "%s", p
+      fflush()
+      next
+    }
+
+    # Case 4: {"v":{"v":"text"}} or {"v":"text"}
+    while (match(payload, /"v"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)+)"/, mv)) {
+      v = mv[1]
+      if (v != "append" && v != "patch") {
+        printf "%s", v
+        fflush()
+      }
+      payload = substr(payload, RSTART + RLENGTH)
+    }
+  }
+' | {
+      # Here you can pipe chunk output to other commands live
       if [[ "$1" == "decode" ]]; then
-        cat | sed 's/finished_successfully//'
+        decode_json_escapes | sed s/finished_successfully//
+        # tee
       else
-        cat
+        tee
       fi
     }
   done
