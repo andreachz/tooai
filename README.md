@@ -1,6 +1,6 @@
 # tooai-cli
 
-> ChatGPT from your terminal. No API key. No account. No bullshit.
+> ChatGPT from your terminal. No API key. No account. No fuss.
 
 `tooai-cli` is a pure Bash script that speaks ChatGPT's private protocol natively — full SSE streaming, Sentinel PoW bypass, cookie session management, multimodal uploads, and Tor anonymization. No wrappers, no SDKs, no Python. Just `curl`, `awk`, and raw HTTP.
 
