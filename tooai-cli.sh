@@ -1688,10 +1688,23 @@ fi
 # chatgpt-cli.sh
 # Interactive
 # printf '\n==========================\n[SkaiFall]\nOpenAI ChatGPT Free LLM\n==========================\n'
-printf '\n===========================================\n'
-printf '                 [ tooai ]\n'
-printf '      OpenAI ChatGPT API-Free CLI Tool\n'
-printf '===========================================\n\n'
+# printf '\n===========================================\n'
+# printf '                 [ tooai ]\n'
+# printf '      OpenAI ChatGPT API-Free CLI Tool\n'
+# printf '===========================================\n\n'
+
+printf '%s\n' \
+'╔══════════════════════════════════════╗' \
+'║                tooai                 ║' \
+'║      OpenAI ChatGPT API-Free CLI     ║' \
+'╚══════════════════════════════════════╝'
+# printf '%s\n' \
+# '████████╗ ██████╗  ██████╗  █████╗ ██╗' \
+# '╚══██╔══╝██╔═══██╗██╔═══██╗██╔══██╗██║' \
+# '   ██║   ██║   ██║██║   ██║███████║██║' \
+# '   ██║   ██║   ██║██║   ██║██╔══██║██║' \
+# '   ██║   ╚██████╔╝╚██████╔╝██║  ██║██║' \
+# '   ╚═╝    ╚═════╝  ╚═════╝ ╚═╝  ╚═╝╚═╝'
 
 printf 'Chat ready. Type your prompt.\nType "/exit" to quit or /reset to start a new conversation\n'
 printf 'paths::/path/to/file[|/path/to/another/file...]::your prompt\n'
@@ -1715,6 +1728,8 @@ while :; do
 
   send_request "$line" "$STREAM"
   # echo cid $conversation_id - pmi $parent_message_id - oaidid $OAI_DID 1>&2
+  conversation_id="$(cat "$CONV_ID_FILE" 2>/dev/null || echo -n '')"
+  parent_message_id="$(cat "$PARENT_MSG_ID_FILE" 2>/dev/null || echo -n '')"
 done
 
 
